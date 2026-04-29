@@ -1,0 +1,2727 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Controle de Estoque e Refeições - IFFar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Raw:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        :root {
+            /* Cores Institucionais IFFar */
+            --iffar-verde-escuro: #006847;
+            --iffar-verde-medio: #007A55;
+            --iffar-verde-claro: #00A86B;
+            --iffar-amarelo: #F5A800;
+            --iffar-cinza-escuro: #2C2C2A;
+            --iffar-cinza-medio: #5F5E5A;
+            --iffar-cinza-claro: #F1EFE8;
+            --iffar-cinza-borda: #D3D1C7;
+            --iffar-branco: #FFFFFF;
+            --iffar-vermelho: #A32D2D;
+            --iffar-alerta: #854F0B;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Raw', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--iffar-cinza-claro);
+            color: var(--iffar-cinza-escuro);
+            line-height: 1.6;
+            font-size: 13px;
+        }
+
+        /* Cabeçalho Institucional */
+        .cabecalho-institucional {
+            background-color: var(--iffar-verde-escuro);
+            color: var(--iffar-branco);
+            padding: 0;
+        }
+
+        .cabecalho-conteudo {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+        }
+
+        .cabecalho-esquerda {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cabecalho-sigla {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .cabecalho-separador {
+            width: 1px;
+            height: 24px;
+            background-color: rgba(255,255,255,0.3);
+        }
+
+        .cabecalho-instituicao {
+            font-size: 13px;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+
+        .cabecalho-direita {
+            font-size: 14px;
+            font-weight: 400;
+            opacity: 0.95;
+        }
+
+        .faixa-amarela {
+            height: 4px;
+            background-color: var(--iffar-amarelo);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Banner de Validade - Estilo IFFar */
+        .banner-validade {
+            background-color: #FEF3E2;
+            border-left: 4px solid var(--iffar-amarelo);
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .banner-validade.visivel {
+            display: block;
+        }
+
+        .banner-validade h4 {
+            color: var(--iffar-alerta);
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .banner-validade ul {
+            list-style: none;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .banner-validade li {
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(133, 79, 11, 0.1);
+            font-size: 12px;
+        }
+
+        .banner-validade .vencido {
+            color: var(--iffar-vermelho);
+            font-weight: 600;
+        }
+
+        .banner-validade .vence-logo {
+            color: var(--iffar-alerta);
+            font-weight: 600;
+        }
+
+        /* Navegação por Abas - Estilo IFFar */
+        .tabs {
+            display: flex;
+            background-color: var(--iffar-branco);
+            border-bottom: 1px solid var(--iffar-cinza-borda);
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            background-color: transparent;
+            color: var(--iffar-cinza-medio);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab-button:hover {
+            background-color: var(--iffar-cinza-claro);
+            color: var(--iffar-cinza-escuro);
+        }
+
+        .tab-button.active {
+            background-color: transparent;
+            color: var(--iffar-verde-escuro);
+            border-bottom-color: var(--iffar-verde-escuro);
+        }
+
+        .tab-content {
+            display: none;
+            background-color: var(--iffar-branco);
+            padding: 24px;
+            border: 1px solid var(--iffar-cinza-borda);
+            border-top: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 500;
+            color: var(--iffar-cinza-medio);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--iffar-cinza-borda);
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+            background-color: var(--iffar-branco);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--iffar-verde-escuro);
+            box-shadow: 0 0 0 2px rgba(0, 104, 71, 0.1);
+        }
+
+        input[readonly] {
+            background-color: var(--iffar-cinza-claro);
+            cursor: not-allowed;
+        }
+
+        /* Botões - Estilo IFFar */
+        button {
+            padding: 9px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background-color: var(--iffar-verde-escuro);
+            color: var(--iffar-branco);
+        }
+
+        .btn-primary:hover {
+            background-color: #005538;
+        }
+
+        .btn-secondary {
+            background-color: var(--iffar-branco);
+            color: var(--iffar-verde-escuro);
+            border: 1px solid var(--iffar-verde-escuro);
+        }
+
+        .btn-secondary:hover {
+            background-color: #E8F4EF;
+        }
+
+        .btn-danger {
+            background-color: var(--iffar-vermelho);
+            color: var(--iffar-branco);
+        }
+
+        .btn-danger:hover {
+            background-color: #8B2525;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .btn-warning {
+            background-color: var(--iffar-amarelo);
+            color: var(--iffar-cinza-escuro);
+        }
+
+        .btn-warning:hover {
+            background-color: #D49200;
+        }
+
+        .btn-info {
+            background-color: var(--iffar-verde-medio);
+            color: var(--iffar-branco);
+        }
+
+        .btn-info:hover {
+            background-color: #006847;
+        }
+
+        /* Tabelas - Estilo IFFar */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            font-size: 13px;
+        }
+
+        th {
+            background-color: var(--iffar-verde-escuro);
+            color: var(--iffar-branco);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 8px 10px;
+            text-align: left;
+        }
+
+        td {
+            padding: 10px;
+            border-bottom: 1px solid var(--iffar-cinza-borda);
+        }
+
+        tr:nth-child(even) {
+            background-color: var(--iffar-branco);
+        }
+
+        tr:nth-child(odd) {
+            background-color: #F9F8F5;
+        }
+
+        tr:hover {
+            background-color: #E8F4EF;
+        }
+
+        /* Badges - Estilo IFFar */
+        .badge {
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 500;
+            border: 1px solid;
+        }
+
+        .badge-ok {
+            background-color: #E8F4EF;
+            color: var(--iffar-verde-escuro);
+            border-color: var(--iffar-verde-claro);
+        }
+
+        .badge-low {
+            background-color: #FEF3E2;
+            color: var(--iffar-alerta);
+            border-color: var(--iffar-amarelo);
+        }
+
+        .badge-empty, .badge-vencido {
+            background-color: #FCEBEB;
+            color: var(--iffar-vermelho);
+            border-color: #E24B4A;
+        }
+
+        .badge-vence-logo {
+            background-color: #FEF3E2;
+            color: var(--iffar-alerta);
+            border-color: var(--iffar-amarelo);
+        }
+
+        /* Alertas - Estilo IFFar */
+        .alert {
+            padding: 10px 14px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+
+        .alert-success {
+            background-color: #E8F4EF;
+            color: #005538;
+            border-left: 4px solid var(--iffar-verde-escuro);
+        }
+
+        .alert-warning {
+            background-color: #FEF3E2;
+            color: var(--iffar-alerta);
+            border-left: 4px solid var(--iffar-amarelo);
+        }
+
+        .alert-danger {
+            background-color: #FCEBEB;
+            color: var(--iffar-vermelho);
+            border-left: 4px solid var(--iffar-vermelho);
+        }
+
+        /* Info Box */
+        .info-box {
+            background-color: #E8F4EF;
+            border-left: 4px solid var(--iffar-verde-escuro);
+            padding: 15px;
+            margin-bottom: 20px;
+            color: var(--iffar-cinza-escuro);
+        }
+
+        .info-box strong {
+            color: var(--iffar-verde-escuro);
+        }
+
+        /* Blocos de Refeição */
+        .refeicao-block {
+            border: 1px solid var(--iffar-cinza-borda);
+            border-radius: 6px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .refeicao-header {
+            background-color: var(--iffar-verde-escuro);
+            color: var(--iffar-branco);
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .refeicao-header span {
+            color: var(--iffar-amarelo);
+            font-weight: 600;
+        }
+
+        .refeicao-body {
+            padding: 15px;
+            background-color: var(--iffar-branco);
+        }
+
+        .pessoas-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--iffar-cinza-borda);
+            background-color: var(--iffar-cinza-claro);
+            padding: 12px;
+            margin: 12px -15px -15px -15px;
+        }
+
+        .pessoas-input input {
+            width: 120px;
+        }
+
+        .custo-pessoa {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--iffar-verde-escuro);
+        }
+
+        .total-dia {
+            background-color: var(--iffar-verde-escuro);
+            color: var(--iffar-branco);
+            padding: 20px;
+            border-radius: 6px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .total-dia h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .total-dia .valor {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--iffar-amarelo);
+        }
+
+        .date-selector {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .date-selector input {
+            flex: 0 0 180px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .export-btn {
+            float: right;
+            margin-bottom: 12px;
+        }
+
+        /* Backup Section */
+        .backup-section {
+            background-color: var(--iffar-cinza-claro);
+            border: 1px solid var(--iffar-cinza-borda);
+            border-radius: 6px;
+            padding: 16px;
+            margin-top: 24px;
+            margin-bottom: 20px;
+        }
+
+        .backup-section h3 {
+            color: var(--iffar-cinza-escuro);
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .backup-section p {
+            color: var(--iffar-cinza-medio);
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .backup-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        #backup-input {
+            display: none;
+        }
+
+        /* Dashboard - Estilo IFFar */
+        .dashboard-filtros {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--iffar-cinza-borda);
+            padding-bottom: 0;
+        }
+
+        .dashboard-filtros button {
+            padding: 8px 16px;
+            background-color: transparent;
+            color: var(--iffar-cinza-medio);
+            border: 1px solid transparent;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+        }
+
+        .dashboard-filtros button:hover {
+            background-color: var(--iffar-cinza-claro);
+        }
+
+        .dashboard-filtros button.ativo {
+            background-color: transparent;
+            color: var(--iffar-verde-escuro);
+            border-bottom-color: var(--iffar-verde-escuro);
+        }
+
+        .dashboard-secao {
+            display: none;
+        }
+
+        .dashboard-secao.ativa {
+            display: block;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background-color: var(--iffar-verde-escuro);
+            color: var(--iffar-branco);
+            padding: 20px;
+            border-radius: 6px;
+            text-align: center;
+            border: 1px solid var(--iffar-cinza-borda);
+        }
+
+        .metric-card .label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .metric-card .valor {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--iffar-amarelo);
+        }
+
+        .chart-container {
+            background-color: var(--iffar-branco);
+            border: 1px solid var(--iffar-cinza-borda);
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 24px;
+            position: relative;
+            height: 350px;
+        }
+
+        .chart-container.full {
+            height: 450px;
+        }
+
+        .ranking-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 24px;
+        }
+
+        .ranking-block {
+            background-color: var(--iffar-cinza-claro);
+            border: 1px solid var(--iffar-cinza-borda);
+            border-radius: 6px;
+            padding: 20px;
+        }
+
+        .ranking-block h4 {
+            color: var(--iffar-cinza-escuro);
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--iffar-verde-escuro);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .ranking-item {
+            margin-bottom: 14px;
+        }
+
+        .ranking-item .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .ranking-item .nome {
+            font-weight: 500;
+            color: var(--iffar-cinza-escuro);
+            font-size: 12px;
+        }
+
+        .ranking-item .valor {
+            color: var(--iffar-verde-escuro);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background-color: #D3D1C7;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar .fill {
+            height: 100%;
+            background-color: var(--iffar-verde-escuro);
+            transition: width 0.3s;
+        }
+
+        .tabela-comparativa {
+            background-color: var(--iffar-branco);
+            border: 1px solid var(--iffar-cinza-borda);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .tabela-comparativa table {
+            margin: 0;
+        }
+
+        /* Rodapé Institucional */
+        .rodape-institucional {
+            background-color: var(--iffar-cinza-escuro);
+            color: var(--iffar-branco);
+            padding: 12px 20px;
+            margin-top: 40px;
+            text-align: center;
+            font-size: 11px;
+        }
+
+        .rodape-institucional p {
+            opacity: 0.9;
+        }
+
+        /* Títulos de Seção */
+        .tab-content h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--iffar-cinza-escuro);
+            margin-bottom: 8px;
+        }
+
+        @media print {
+            .export-btn, .btn-group, .tabs, .cabecalho-institucional, .faixa-amarela, .backup-section, .dashboard-filtros, .rodape-institucional {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .ranking-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .cabecalho-conteudo {
+                flex-direction: column;
+                gap: 8px;
+                text-align: center;
+            }
+
+            .cabecalho-esquerda {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .cabecalho-separador {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Cabeçalho Institucional -->
+    <div class="cabecalho-institucional">
+        <div class="cabecalho-conteudo">
+            <div class="cabecalho-esquerda">
+                <span class="cabecalho-sigla">IFFar</span>
+                <span class="cabecalho-separador"></span>
+                <span class="cabecalho-instituicao">Instituto Federal Farroupilha</span>
+            </div>
+            <div class="cabecalho-direita">Controle de Estoque e Refeições</div>
+        </div>
+    </div>
+    <div class="faixa-amarela"></div>
+
+    <div class="container">
+        <!-- Banner de Validade -->
+        <div id="banner-validade" class="banner-validade">
+            <h4>⚠️ Atenção: Produtos com Validade Próxima ou Vencida</h4>
+            <ul id="lista-validade"></ul>
+        </div>
+
+        <!-- Seção de Backup -->
+        <div class="backup-section">
+            <h3>Backup e Restauração</h3>
+            <p style="margin-bottom: 15px; color: #666;">Faça backup dos seus dados para não perdê-los ao limpar o navegador.</p>
+            <div class="backup-buttons">
+                <button type="button" class="btn-info" onclick="fazerBackup()">📥 Baixar Backup</button>
+                <button type="button" class="btn-warning" onclick="document.getElementById('backup-input').click()">📤 Restaurar Backup</button>
+                <input type="file" id="backup-input" accept=".json" onchange="restaurarBackup(event)">
+                <button type="button" class="btn-danger" onclick="limparDados()">🗑️ Limpar Todos os Dados</button>
+            </div>
+        </div>
+        <br>
+
+        <div class="tabs">
+            <button class="tab-button active" data-tab="estoque">Estoque</button>
+            <button class="tab-button" data-tab="saida">Saída</button>
+            <button class="tab-button" data-tab="custos">Custos do dia</button>
+            <button class="tab-button" data-tab="historico">Histórico</button>
+            <button class="tab-button" data-tab="dashboard">Dashboard</button>
+        </div>
+
+        <!-- ABA ESTOQUE -->
+        <div id="estoque" class="tab-content active">
+            <h2>Entrada de Produtos</h2>
+            <br>
+            <form id="form-estoque">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="produto-nome">Nome do Produto *</label>
+                        <input type="text" id="produto-nome" required placeholder="Ex: Arroz">
+                    </div>
+                    <div class="form-group">
+                        <label for="produto-data">Data de Entrada *</label>
+                        <input type="date" id="produto-data" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="produto-validade">Data de Validade</label>
+                        <input type="date" id="produto-validade" placeholder="Opcional">
+                    </div>
+                    <div class="form-group">
+                        <label for="produto-unidade">Unidade de Medida *</label>
+                        <select id="produto-unidade" required>
+                            <option value="">Selecione...</option>
+                            <option value="kg">kg</option>
+                            <option value="gramas">gramas</option>
+                            <option value="litros">litros</option>
+                            <option value="ml">ml</option>
+                            <option value="unidades">unidades</option>
+                            <option value="pacotes">pacotes</option>
+                            <option value="caixas">caixas</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="produto-quantidade">Quantidade *</label>
+                        <input type="number" id="produto-quantidade" step="0.01" min="0.01" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="produto-valor">Valor Unitário (R$) *</label>
+                        <input type="number" id="produto-valor" step="0.01" min="0.01" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="produto-total">Valor Total (R$)</label>
+                        <input type="text" id="produto-total" readonly placeholder="R$ 0,00">
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">Salvar Produto</button>
+                </div>
+            </form>
+
+            <div id="alerta-estoque"></div>
+
+            <button class="btn-secondary export-btn" onclick="exportarPDFEstoque()">Exportar PDF</button>
+            <div style="clear: both;"></div>
+
+            <table id="tabela-estoque">
+                <thead>
+                    <tr>
+                        <th>Produto</th>
+                        <th>Quantidade</th>
+                        <th>Unidade</th>
+                        <th>R$/un</th>
+                        <th>Valor Total</th>
+                        <th>Validade</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- ABA SAÍDA -->
+        <div id="saida" class="tab-content">
+            <h2>Registro de Saídas</h2>
+            <br>
+            <form id="form-saida">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="saida-produto">Produto *</label>
+                        <select id="saida-produto" required>
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="saida-refeicao">Tipo de Refeição *</label>
+                        <select id="saida-refeicao" required>
+                            <option value="">Selecione...</option>
+                            <option value="Lanche da Manhã">Lanche da Manhã</option>
+                            <option value="Almoço">Almoço</option>
+                            <option value="Lanche da Tarde">Lanche da Tarde</option>
+                            <option value="Lanche da Noite / Jantar">Lanche da Noite / Jantar</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="saida-data">Data da Saída *</label>
+                        <input type="date" id="saida-data" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="saida-quantidade">Quantidade *</label>
+                        <input type="number" id="saida-quantidade" step="0.01" min="0.01" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="saida-unidade">Unidade</label>
+                        <input type="text" id="saida-unidade" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Disponível em Estoque</label>
+                        <input type="text" id="saida-disponivel" readonly>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Custo Estimado da Saída</label>
+                    <input type="text" id="saida-custo-estimado" readonly>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">Registrar Saída</button>
+                </div>
+            </form>
+
+            <div id="alerta-saida"></div>
+        </div>
+
+        <!-- ABA CUSTOS DO DIA -->
+        <div id="custos" class="tab-content">
+            <h2>Custos do Dia</h2>
+            <br>
+            <div class="date-selector">
+                <div class="form-group">
+                    <label for="custos-data">Selecione a Data</label>
+                    <input type="date" id="custos-data" required>
+                </div>
+                <button type="button" class="btn-primary" onclick="carregarCustosDia()">Ver</button>
+                <button class="btn-secondary" onclick="exportarPDFCustos()">Exportar PDF</button>
+            </div>
+
+            <div id="custos-conteudo"></div>
+        </div>
+
+        <!-- ABA HISTÓRICO -->
+        <div id="historico" class="tab-content">
+            <h2>Histórico de Saídas</h2>
+            <br>
+            <button class="btn-secondary export-btn" onclick="exportarPDFHistorico()">Exportar PDF</button>
+            <div style="clear: both;"></div>
+            <table id="tabela-historico">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Produto</th>
+                        <th>Quantidade</th>
+                        <th>Refeição</th>
+                        <th>Custo</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <div id="historico-total" class="total-dia" style="display: none;">
+                <h3>Total Geral</h3>
+                <div class="valor" id="historico-total-valor">R$ 0,00</div>
+            </div>
+        </div>
+
+        <!-- ABA DASHBOARD -->
+        <div id="dashboard" class="tab-content">
+            <h2>Dashboard de Custos</h2>
+            <br>
+
+            <div class="dashboard-filtros">
+                <button class="ativo" data-secao="diario">Diário</button>
+                <button data-secao="semanal">Semanal</button>
+                <button data-secao="mensal">Mensal</button>
+                <button data-secao="ranking">Ranking</button>
+            </div>
+
+            <!-- Visão Diária -->
+            <div id="diario" class="dashboard-secao ativa">
+                <div class="date-selector">
+                    <div class="form-group">
+                        <label for="dashboard-data-diaria">Data</label>
+                        <input type="date" id="dashboard-data-diaria">
+                    </div>
+                    <button type="button" class="btn-primary" onclick="carregarDashboardDiario()">Ver</button>
+                </div>
+
+                <div class="metrics-grid" id="metricas-diarias"></div>
+
+                <div class="chart-container">
+                    <canvas id="grafico-diario"></canvas>
+                </div>
+            </div>
+
+            <!-- Visão Semanal -->
+            <div id="semanal" class="dashboard-secao">
+                <div class="date-selector">
+                    <div class="form-group">
+                        <label for="dashboard-data-inicial">Data Inicial</label>
+                        <input type="date" id="dashboard-data-inicial">
+                    </div>
+                    <div class="form-group">
+                        <label for="dashboard-data-final">Data Final</label>
+                        <input type="date" id="dashboard-data-final">
+                    </div>
+                    <button type="button" class="btn-primary" onclick="carregarDashboardSemanal()">Ver</button>
+                </div>
+
+                <div class="metrics-grid" id="metricas-semanais"></div>
+
+                <div class="chart-container">
+                    <canvas id="grafico-semanal"></canvas>
+                </div>
+
+                <div class="tabela-comparativa" id="tabela-semanal"></div>
+            </div>
+
+            <!-- Visão Mensal -->
+            <div id="mensal" class="dashboard-secao">
+                <div class="date-selector">
+                    <div class="form-group">
+                        <label for="dashboard-mes">Mês</label>
+                        <input type="month" id="dashboard-mes">
+                    </div>
+                    <button type="button" class="btn-primary" onclick="carregarDashboardMensal()">Ver</button>
+                    <button class="btn-secondary" onclick="exportarRelatorioMensal()">Exportar Relatório PDF</button>
+                </div>
+
+                <div class="metrics-grid" id="metricas-mensais"></div>
+
+                <div class="chart-container full">
+                    <canvas id="grafico-mensal"></canvas>
+                </div>
+
+                <div class="tabela-comparativa" id="tabela-mensal"></div>
+            </div>
+
+            <!-- Ranking -->
+            <div id="ranking" class="dashboard-secao">
+                <div class="date-selector">
+                    <div class="form-group">
+                        <label for="ranking-periodo">Período</label>
+                        <select id="ranking-periodo" onchange="carregarRanking()">
+                            <option value="7">Últimos 7 dias</option>
+                            <option value="30">Últimos 30 dias</option>
+                            <option value="90">Últimos 90 dias</option>
+                            <option value="tudo">Todo o período</option>
+                        </select>
+                    </div>
+                    <button class="btn-secondary" onclick="exportarRankingPDF()">Exportar PDF</button>
+                </div>
+
+                <div class="ranking-grid">
+                    <div class="ranking-block">
+                        <h4>📦 Produtos Mais Utilizados (por quantidade)</h4>
+                        <div id="ranking-quantidade"></div>
+                    </div>
+                    <div class="ranking-block">
+                        <h4>💰 Produtos Mais Custosos (por valor gasto)</h4>
+                        <div id="ranking-custo"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== BANCO DE DADOS ====================
+        const DB_KEY = 'sistema_estoque_refeicoes';
+
+        function getDB() {
+            const db = localStorage.getItem(DB_KEY);
+            if (db) {
+                return JSON.parse(db);
+            }
+            return {
+                produtos: [],
+                saidas: [],
+                pessoas: {},
+                nextProdId: 1,
+                nextSaidaId: 1
+            };
+        }
+
+        function saveDB(db) {
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+        }
+
+        // ==================== UTILITÁRIOS ====================
+        function formatarMoeda(valor) {
+            return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatarData(data) {
+            if (!data) return '-';
+            const [ano, mes, dia] = data.split('-');
+            return `${dia}/${mes}/${ano}`;
+        }
+
+        function formatarDataExtenso(data) {
+            const [ano, mes, dia] = data.split('-');
+            const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+            return `${dia} de ${meses[parseInt(mes) - 1]} de ${ano}`;
+        }
+
+        function diasParaVencimento(dataValidade) {
+            if (!dataValidade) return null;
+            const hoje = new Date();
+            hoje.setHours(0, 0, 0, 0);
+            const vencimento = new Date(dataValidade + 'T00:00:00');
+            const diff = vencimento - hoje;
+            return Math.ceil(diff / (1000 * 60 * 60 * 24));
+        }
+
+        // ==================== NAVEGAÇÃO ENTRE ABAS ====================
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                button.classList.add('active');
+                document.getElementById(button.dataset.tab).classList.add('active');
+
+                if (button.dataset.tab === 'estoque') {
+                    carregarTabelaEstoque();
+                    verificarValidade();
+                } else if (button.dataset.tab === 'saida') {
+                    carregarSelectProdutos();
+                } else if (button.dataset.tab === 'historico') {
+                    carregarTabelaHistorico();
+                } else if (button.dataset.tab === 'dashboard') {
+                    carregarDashboardDiario();
+                }
+            });
+        });
+
+        // ==================== NAVEGAÇÃO DASHBOARD ====================
+        document.querySelectorAll('.dashboard-filtros button').forEach(button => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('.dashboard-filtros button').forEach(b => b.classList.remove('ativo'));
+                document.querySelectorAll('.dashboard-secao').forEach(s => s.classList.remove('ativa'));
+                button.classList.add('ativo');
+                document.getElementById(button.dataset.secao).classList.add('ativa');
+
+                if (button.dataset.secao === 'diario') {
+                    carregarDashboardDiario();
+                } else if (button.dataset.secao === 'semanal') {
+                    carregarDashboardSemanal();
+                } else if (button.dataset.secao === 'mensal') {
+                    carregarDashboardMensal();
+                } else if (button.dataset.secao === 'ranking') {
+                    carregarRanking();
+                }
+            });
+        });
+
+        // ==================== VALIDADE DE PRODUTOS ====================
+        function verificarValidade() {
+            const db = getDB();
+            const banner = document.getElementById('banner-validade');
+            const lista = document.getElementById('lista-validade');
+            lista.innerHTML = '';
+
+            const produtosAtencao = [];
+
+            db.produtos.forEach(produto => {
+                if (produto.data_validade) {
+                    const dias = diasParaVencimento(produto.data_validade);
+                    if (dias !== null) {
+                        if (dias < 0) {
+                            produtosAtencao.push({
+                                nome: produto.nome,
+                                dias: dias,
+                                tipo: 'vencido'
+                            });
+                        } else if (dias <= 7) {
+                            produtosAtencao.push({
+                                nome: produto.nome,
+                                dias: dias,
+                                tipo: 'vence-logo'
+                            });
+                        }
+                    }
+                }
+            });
+
+            if (produtosAtencao.length === 0) {
+                banner.classList.remove('visivel');
+                return;
+            }
+
+            banner.classList.add('visivel');
+            produtosAtencao.sort((a, b) => a.dias - b.dias);
+
+            produtosAtencao.forEach(item => {
+                const li = document.createElement('li');
+                if (item.tipo === 'vencido') {
+                    li.innerHTML = `<span class="vencido">${item.nome}</span> - Vencido há ${Math.abs(item.dias)} dia(s)`;
+                } else {
+                    li.innerHTML = `<span class="vence-logo">${item.nome}</span> - Vence em ${item.dias} dia(s)`;
+                }
+                lista.appendChild(li);
+            });
+        }
+
+        function getStatusValidade(produto) {
+            const hoje = new Date();
+            hoje.setHours(0, 0, 0, 0);
+
+            // Primeiro verifica estoque
+            const limiteBaixo = produto.qtd_inicial * 0.1;
+
+            if (produto.quantidade <= 0) {
+                return { classe: 'badge-empty', texto: 'Sem estoque', prioridade: 3 };
+            }
+
+            // Depois verifica validade
+            if (produto.data_validade) {
+                const vencimento = new Date(produto.data_validade + 'T00:00:00');
+                const diff = vencimento - hoje;
+                const dias = Math.ceil(diff / (1000 * 60 * 60 * 24));
+
+                if (dias < 0) {
+                    return { classe: 'badge-vencido', texto: 'Vencido', prioridade: 1 };
+                } else if (dias <= 7) {
+                    return { classe: 'badge-vence-logo', texto: `Vence em ${dias}d`, prioridade: 2 };
+                }
+            }
+
+            // Por último verifica quantidade
+            if (produto.quantidade < limiteBaixo) {
+                return { classe: 'badge-low', texto: 'Estoque baixo', prioridade: 4 };
+            }
+
+            return { classe: 'badge-ok', texto: 'Ok', prioridade: 5 };
+        }
+
+        // ==================== ABA ESTOQUE ====================
+        const formEstoque = document.getElementById('form-estoque');
+        const produtoQuantidade = document.getElementById('produto-quantidade');
+        const produtoValor = document.getElementById('produto-valor');
+        const produtoTotal = document.getElementById('produto-total');
+
+        function calcularTotalEstoque() {
+            const qtd = parseFloat(produtoQuantidade.value) || 0;
+            const val = parseFloat(produtoValor.value) || 0;
+            produtoTotal.value = qtd && val ? `R$ ${formatarMoeda(qtd * val)}` : 'R$ 0,00';
+        }
+
+        produtoQuantidade.addEventListener('input', calcularTotalEstoque);
+        produtoValor.addEventListener('input', calcularTotalEstoque);
+
+        function carregarTabelaEstoque() {
+            const db = getDB();
+            const tbody = document.querySelector('#tabela-estoque tbody');
+            tbody.innerHTML = '';
+
+            if (db.produtos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Nenhum produto cadastrado</td></tr>';
+                return;
+            }
+
+            let totalGeral = 0;
+
+            db.produtos.forEach(produto => {
+                const valorTotal = produto.quantidade * produto.valor_unitario;
+                totalGeral += valorTotal;
+
+                const status = getStatusValidade(produto);
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${produto.nome}</td>
+                    <td>${formatarMoeda(produto.quantidade)}</td>
+                    <td>${produto.unidade}</td>
+                    <td>R$ ${formatarMoeda(produto.valor_unitario)}</td>
+                    <td>R$ ${formatarMoeda(valorTotal)}</td>
+                    <td>${formatarData(produto.data_validade)}</td>
+                    <td><span class="badge ${status.classe}">${status.texto}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Adicionar linha de total
+            const trTotal = document.createElement('tr');
+            trTotal.style.fontWeight = 'bold';
+            trTotal.style.backgroundColor = '#2c3e50';
+            trTotal.style.color = 'white';
+            trTotal.innerHTML = `
+                <td colspan="4">TOTAL EM ESTOQUE</td>
+                <td colspan="3">R$ ${formatarMoeda(totalGeral)}</td>
+            `;
+            tbody.appendChild(trTotal);
+        }
+
+        formEstoque.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const nome = document.getElementById('produto-nome').value.trim();
+            const dataEntrada = document.getElementById('produto-data').value;
+            const dataValidade = document.getElementById('produto-validade').value || null;
+            const unidade = document.getElementById('produto-unidade').value;
+            const quantidade = parseFloat(document.getElementById('produto-quantidade').value);
+            const valorUnitario = parseFloat(document.getElementById('produto-valor').value);
+
+            // Validações
+            if (!nome || !dataEntrada || !unidade || !quantidade || !valorUnitario) {
+                mostrarAlerta('alerta-estoque', 'Todos os campos obrigatórios devem ser preenchidos!', 'danger');
+                return;
+            }
+
+            if (quantidade <= 0 || valorUnitario <= 0) {
+                mostrarAlerta('alerta-estoque', 'Quantidade e valor devem ser maiores que zero!', 'danger');
+                return;
+            }
+
+            const db = getDB();
+            const nomeNormalizado = nome.toLowerCase();
+
+            // Verificar se produto já existe
+            const produtoExistente = db.produtos.find(p => p.nome.toLowerCase() === nomeNormalizado);
+
+            if (produtoExistente) {
+                // Somar quantidade e atualizar valor unitário (média ponderada)
+                const qtdAnterior = produtoExistente.quantidade;
+                const valAnterior = produtoExistente.valor_unitario;
+                const novaQtd = qtdAnterior + quantidade;
+                const novoVal = ((qtdAnterior * valAnterior) + (quantidade * valorUnitario)) / novaQtd;
+
+                produtoExistente.quantidade = novaQtd;
+                produtoExistente.valor_unitario = novoVal;
+                produtoExistente.data_entrada = dataEntrada;
+                if (dataValidade) {
+                    produtoExistente.data_validade = dataValidade;
+                }
+
+                mostrarAlerta('alerta-estoque', `Produto "${nome}" atualizado! Quantidade somada: ${formatarMoeda(quantidade)} ${unidade}`, 'success');
+            } else {
+                // Cadastrar novo produto
+                const novoProduto = {
+                    id: db.nextProdId++,
+                    nome: nome,
+                    quantidade: quantidade,
+                    unidade: unidade,
+                    valor_unitario: valorUnitario,
+                    data_entrada: dataEntrada,
+                    data_validade: dataValidade,
+                    qtd_inicial: quantidade
+                };
+                db.produtos.push(novoProduto);
+                mostrarAlerta('alerta-estoque', `Produto "${nome}" cadastrado com sucesso!`, 'success');
+            }
+
+            saveDB(db);
+            formEstoque.reset();
+            produtoTotal.value = '';
+            document.getElementById('produto-data').value = new Date().toISOString().split('T')[0];
+            carregarTabelaEstoque();
+            verificarValidade();
+        });
+
+        function mostrarAlerta(elementId, mensagem, tipo) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="alert alert-${tipo}">${mensagem}</div>`;
+            setTimeout(() => {
+                element.innerHTML = '';
+            }, 5000);
+        }
+
+        // ==================== ABA SAÍDA ====================
+        const formSaida = document.getElementById('form-saida');
+        const saidaProduto = document.getElementById('saida-produto');
+        const saidaUnidade = document.getElementById('saida-unidade');
+        const saidaDisponivel = document.getElementById('saida-disponivel');
+        const saidaQuantidade = document.getElementById('saida-quantidade');
+        const saidaCustoEstimado = document.getElementById('saida-custo-estimado');
+
+        function carregarSelectProdutos() {
+            const db = getDB();
+            saidaProduto.innerHTML = '<option value="">Selecione...</option>';
+
+            const produtosComEstoque = db.produtos.filter(p => p.quantidade > 0);
+
+            produtosComEstoque.forEach(produto => {
+                const option = document.createElement('option');
+                option.value = produto.id;
+                option.textContent = `${produto.nome} (${formatarMoeda(produto.quantidade)} ${produto.unidade})`;
+                saidaProduto.appendChild(option);
+            });
+        }
+
+        saidaProduto.addEventListener('change', () => {
+            const db = getDB();
+            const produtoId = parseInt(saidaProduto.value);
+            const produto = db.produtos.find(p => p.id === produtoId);
+
+            if (produto) {
+                saidaUnidade.value = produto.unidade;
+                saidaDisponivel.value = `${formatarMoeda(produto.quantidade)} ${produto.unidade}`;
+            } else {
+                saidaUnidade.value = '';
+                saidaDisponivel.value = '';
+            }
+            calcularCustoEstimado();
+        });
+
+        saidaQuantidade.addEventListener('input', calcularCustoEstimado);
+
+        function calcularCustoEstimado() {
+            const db = getDB();
+            const produtoId = parseInt(saidaProduto.value);
+            const quantidade = parseFloat(saidaQuantidade.value) || 0;
+            const produto = db.produtos.find(p => p.id === produtoId);
+
+            if (produto) {
+                const custo = quantidade * produto.valor_unitario;
+                saidaCustoEstimado.value = `R$ ${formatarMoeda(custo)}`;
+            } else {
+                saidaCustoEstimado.value = 'R$ 0,00';
+            }
+        }
+
+        formSaida.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const produtoId = parseInt(saidaProduto.value);
+            const tipoRefeicao = document.getElementById('saida-refeicao').value;
+            const dataSaida = document.getElementById('saida-data').value;
+            const quantidade = parseFloat(saidaQuantidade.value);
+
+            const db = getDB();
+            const produto = db.produtos.find(p => p.id === produtoId);
+
+            if (!produto) {
+                mostrarAlerta('alerta-saida', 'Produto não encontrado!', 'danger');
+                return;
+            }
+
+            if (quantidade > produto.quantidade) {
+                mostrarAlerta('alerta-saida', `Quantidade insuficiente! Disponível: ${formatarMoeda(produto.quantidade)} ${produto.unidade}`, 'danger');
+                return;
+            }
+
+            // Congelar valor unitário no momento da saída
+            const valorUnitarioCongelado = produto.valor_unitario;
+            const custoTotal = quantidade * valorUnitarioCongelado;
+
+            // Deduzir do estoque
+            produto.quantidade -= quantidade;
+
+            // Registrar saída
+            const novaSaida = {
+                id: db.nextSaidaId++,
+                produto_id: produtoId,
+                produto_nome: produto.nome,
+                quantidade: quantidade,
+                unidade: produto.unidade,
+                tipo_refeicao: tipoRefeicao,
+                valor_unitario: valorUnitarioCongelado,
+                custo_total: custoTotal,
+                data_saida: dataSaida
+            };
+            db.saidas.push(novaSaida);
+            saveDB(db);
+
+            // Verificar alerta de estoque
+            let mensagem = `Saída registrada com sucesso!\nProduto: ${produto.nome}\nQuantidade: ${formatarMoeda(quantidade)} ${produto.unidade}\nCusto: R$ ${formatarMoeda(custoTotal)}`;
+
+            if (produto.quantidade <= 0) {
+                mensagem += '\n\n⚠️ ATENÇÃO: Estoque zerado!';
+                mostrarAlerta('alerta-saida', mensagem.replace(/\n/g, '<br>'), 'danger');
+            } else if (produto.quantidade < produto.qtd_inicial * 0.1) {
+                mensagem += '\n\n⚠️ ATENÇÃO: Estoque baixo!';
+                mostrarAlerta('alerta-saida', mensagem.replace(/\n/g, '<br>'), 'warning');
+            } else {
+                mostrarAlerta('alerta-saida', mensagem.replace(/\n/g, '<br>'), 'success');
+            }
+
+            formSaida.reset();
+            saidaUnidade.value = '';
+            saidaDisponivel.value = '';
+            saidaCustoEstimado.value = '';
+            carregarSelectProdutos();
+        });
+
+        // ==================== ABA CUSTOS DO DIA ====================
+        function carregarCustosDia() {
+            const data = document.getElementById('custos-data').value;
+            if (!data) {
+                alert('Selecione uma data!');
+                return;
+            }
+
+            const db = getDB();
+            const conteudo = document.getElementById('custos-conteudo');
+            conteudo.innerHTML = '';
+
+            // Filtrar saídas da data selecionada
+            const saidasDia = db.saidas.filter(s => s.data_saida === data);
+
+            if (saidasDia.length === 0) {
+                conteudo.innerHTML = '<div class="info-box">Nenhuma saída registrada para esta data.</div>';
+                return;
+            }
+
+            // Agrupar por tipo de refeição
+            const refeicoes = {};
+            saidasDia.forEach(saida => {
+                if (!refeicoes[saida.tipo_refeicao]) {
+                    refeicoes[saida.tipo_refeicao] = [];
+                }
+                refeicoes[saida.tipo_refeicao].push(saida);
+            });
+
+            let totalDia = 0;
+            let totalPessoas = 0;
+
+            // Criar blocos para cada refeição
+            Object.keys(refeicoes).sort().forEach(tipoRefeicao => {
+                const saidas = refeicoes[tipoRefeicao];
+                const chavePessoas = `${data}__${tipoRefeicao}`;
+                const numPessoasSalvo = db.pessoas[chavePessoas] || '';
+
+                let totalRefeicao = 0;
+                let htmlProdutos = '';
+
+                saidas.forEach(saida => {
+                    totalRefeicao += saida.custo_total;
+                    totalDia += saida.custo_total;
+                    htmlProdutos += `
+                        <tr>
+                            <td>${saida.produto_nome}</td>
+                            <td>${formatarMoeda(saida.quantidade)} ${saida.unidade}</td>
+                            <td>R$ ${formatarMoeda(saida.custo_total)}</td>
+                        </tr>
+                    `;
+                });
+
+                const custoPorPessoa = numPessoasSalvo ? totalRefeicao / parseFloat(numPessoasSalvo) : 0;
+
+                const bloco = document.createElement('div');
+                bloco.className = 'refeicao-block';
+                bloco.innerHTML = `
+                    <div class="refeicao-header">
+                        <strong>${tipoRefeicao}</strong>
+                        <span>Total: R$ ${formatarMoeda(totalRefeicao)}</span>
+                    </div>
+                    <div class="refeicao-body">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Produto</th>
+                                    <th>Quantidade</th>
+                                    <th>Custo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${htmlProdutos}
+                            </tbody>
+                        </table>
+                        <div class="pessoas-input">
+                            <label for="pessoas-${tipoRefeicao}">Número de pessoas nesta refeição:</label>
+                            <input type="number" id="pessoas-${tipoRefeicao}" value="${numPessoasSalvo}" min="1" data-refeicao="${tipoRefeicao}" data-data="${data}">
+                            ${numPessoasSalvo ? `<span class="custo-pessoa">Custo por pessoa: R$ ${formatarMoeda(custoPorPessoa)}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+                conteudo.appendChild(bloco);
+
+                if (numPessoasSalvo) {
+                    totalPessoas += parseFloat(numPessoasSalvo);
+                }
+            });
+
+            // Total do dia
+            const custoMedioPorPessoa = totalPessoas > 0 ? totalDia / totalPessoas : 0;
+
+            const totalDiv = document.createElement('div');
+            totalDiv.className = 'total-dia';
+            totalDiv.innerHTML = `
+                <h3>Total do Dia</h3>
+                <div class="valor">R$ ${formatarMoeda(totalDia)}</div>
+                <br>
+                <div style="font-size: 1.2rem;">
+                    <div>Total de pessoas atendidas: <strong>${totalPessoas}</strong></div>
+                    <div>Custo médio por pessoa no dia: <strong style="color: #27ae60;">R$ ${formatarMoeda(custoMedioPorPessoa)}</strong></div>
+                </div>
+            `;
+            conteudo.appendChild(totalDiv);
+
+            // Adicionar listeners para inputs de pessoas
+            document.querySelectorAll('[data-refeicao]').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const refeicao = e.target.dataset.refeicao;
+                    const dataSel = e.target.dataset.data;
+                    const valor = e.target.value;
+                    const chave = `${dataSel}__${refeicao}`;
+
+                    const dbLocal = getDB();
+                    if (valor && valor > 0) {
+                        dbLocal.pessoas[chave] = valor;
+                    } else {
+                        delete dbLocal.pessoas[chave];
+                    }
+                    saveDB(dbLocal);
+                    carregarCustosDia();
+                });
+            });
+        }
+
+        // ==================== ABA HISTÓRICO ====================
+        function carregarTabelaHistorico() {
+            const db = getDB();
+            const tbody = document.querySelector('#tabela-historico tbody');
+            tbody.innerHTML = '';
+
+            if (db.saidas.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Nenhuma saída registrada</td></tr>';
+                document.getElementById('historico-total').style.display = 'none';
+                return;
+            }
+
+            // Ordenar da mais recente para a mais antiga
+            const saidasOrdenadas = [...db.saidas].sort((a, b) => {
+                return new Date(b.data_saida) - new Date(a.data_saida);
+            });
+
+            let totalGeral = 0;
+
+            saidasOrdenadas.forEach(saida => {
+                totalGeral += saida.custo_total;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${formatarData(saida.data_saida)}</td>
+                    <td>${saida.produto_nome}</td>
+                    <td>${formatarMoeda(saida.quantidade)} ${saida.unidade}</td>
+                    <td>${saida.tipo_refeicao}</td>
+                    <td>R$ ${formatarMoeda(saida.custo_total)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('historico-total-valor').textContent = `R$ ${formatarMoeda(totalGeral)}`;
+            document.getElementById('historico-total').style.display = 'block';
+        }
+
+        // ==================== DASHBOARD DIÁRIO ====================
+        let chartDiario = null;
+
+        function carregarDashboardDiario() {
+            const data = document.getElementById('dashboard-data-diaria').value || new Date().toISOString().split('T')[0];
+            document.getElementById('dashboard-data-diaria').value = data;
+
+            const db = getDB();
+            const saidasDia = db.saidas.filter(s => s.data_saida === data);
+
+            // Calcular métricas
+            let totalDia = 0;
+            const refeicoes = {};
+            const pessoasPorRefeicao = {};
+
+            saidasDia.forEach(saida => {
+                totalDia += saida.custo_total;
+                if (!refeicoes[saida.tipo_refeicao]) {
+                    refeicoes[saida.tipo_refeicao] = 0;
+                    pessoasPorRefeicao[saida.tipo_refeicao] = 0;
+                }
+                refeicoes[saida.tipo_refeicao] += saida.custo_total;
+            });
+
+            // Contar pessoas
+            const tiposRefeicao = ['Lanche da Manhã', 'Almoço', 'Lanche da Tarde', 'Lanche da Noite / Jantar'];
+            let totalPessoas = 0;
+            tiposRefeicao.forEach(tipo => {
+                const chave = `${data}__${tipo}`;
+                if (db.pessoas[chave]) {
+                    pessoasPorRefeicao[tipo] = parseInt(db.pessoas[chave]);
+                    totalPessoas += pessoasPorRefeicao[tipo];
+                }
+            });
+
+            const numRefeicoes = Object.keys(refeicoes).length;
+            const custoMedioPessoa = totalPessoas > 0 ? totalDia / totalPessoas : 0;
+
+            // Exibir métricas
+            document.getElementById('metricas-diarias').innerHTML = `
+                <div class="metric-card">
+                    <div class="label">Total Gasto no Dia</div>
+                    <div class="valor">R$ ${formatarMoeda(totalDia)}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Refeições Registradas</div>
+                    <div class="valor">${numRefeicoes}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Pessoas Atendidas</div>
+                    <div class="valor">${totalPessoas}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Custo Médio por Pessoa</div>
+                    <div class="valor">R$ ${formatarMoeda(custoMedioPessoa)}</div>
+                </div>
+            `;
+
+            // Gráfico
+            const ctx = document.getElementById('grafico-diario').getContext('2d');
+
+            if (chartDiario) {
+                chartDiario.destroy();
+            }
+
+            const labels = tiposRefeicao.filter(t => refeicoes[t] !== undefined);
+            const valores = labels.map(t => refeicoes[t]);
+            const media = totalDia / 4;
+
+            chartDiario = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Custo por Refeição',
+                        data: valores,
+                        backgroundColor: valores.map(v => v > media ? '#e74c3c' : '#27ae60'),
+                        borderColor: valores.map(v => v > media ? '#c0392b' : '#219a52'),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `R$ ${formatarMoeda(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return `R$ ${value}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== DASHBOARD SEMANAL ====================
+        let chartSemanal = null;
+
+        function carregarDashboardSemanal() {
+            const dataInicial = document.getElementById('dashboard-data-inicial').value;
+            const dataFinal = document.getElementById('dashboard-data-final').value;
+
+            if (!dataInicial || !dataFinal) {
+                // Definir semana atual por padrão
+                const hoje = new Date();
+                const diaSemana = hoje.getDay();
+                const domingo = new Date(hoje);
+                domingo.setDate(hoje.getDate() - diaSemana);
+                const sabado = new Date(domingo);
+                sabado.setDate(domingo.getDate() + 6);
+
+                document.getElementById('dashboard-data-inicial').value = domingo.toISOString().split('T')[0];
+                document.getElementById('dashboard-data-final').value = sabado.toISOString().split('T')[0];
+                return carregarDashboardSemanal();
+            }
+
+            const db = getDB();
+            const inicio = new Date(dataInicial);
+            const fim = new Date(dataFinal);
+
+            // Gerar array de dias
+            const dias = [];
+            const atual = new Date(inicio);
+            while (atual <= fim) {
+                dias.push(atual.toISOString().split('T')[0]);
+                atual.setDate(atual.getDate() + 1);
+            }
+
+            // Calcular totais por dia
+            const dadosPorDia = dias.map(dia => {
+                const saidasDia = db.saidas.filter(s => s.data_saida === dia);
+                let total = 0;
+                let pessoas = 0;
+
+                saidasDia.forEach(s => {
+                    total += s.custo_total;
+                });
+
+                // Contar pessoas
+                const tiposRefeicao = ['Lanche da Manhã', 'Almoço', 'Lanche da Tarde', 'Lanche da Noite / Jantar'];
+                tiposRefeicao.forEach(tipo => {
+                    const chave = `${dia}__${tipo}`;
+                    if (db.pessoas[chave]) {
+                        pessoas += parseInt(db.pessoas[chave]);
+                    }
+                });
+
+                return { dia, total, pessoas };
+            });
+
+            // Métricas
+            const totalSemana = dadosPorDia.reduce((acc, d) => acc + d.total, 0);
+            const mediaDiaria = totalSemana / dias.length;
+            const diaMaisCaro = dadosPorDia.reduce((max, d) => d.total > max.total ? d : max, dadosPorDia[0]);
+            const diaMaisBarato = dadosPorDia.reduce((min, d) => d.total < min.total ? d : min, dadosPorDia[0]);
+            const totalPessoas = dadosPorDia.reduce((acc, d) => acc + d.pessoas, 0);
+
+            document.getElementById('metricas-semanais').innerHTML = `
+                <div class="metric-card">
+                    <div class="label">Total da Semana</div>
+                    <div class="valor">R$ ${formatarMoeda(totalSemana)}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Média Diária</div>
+                    <div class="valor">R$ ${formatarMoeda(mediaDiaria)}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Dia Mais Caro</div>
+                    <div class="valor">R$ ${formatarMoeda(diaMaisCaro.total)}<br><small>${formatarData(diaMaisCaro.dia)}</small></div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Dia Mais Barato</div>
+                    <div class="valor">R$ ${formatarMoeda(diaMaisBarato.total)}<br><small>${formatarData(diaMaisBarato.dia)}</small></div>
+                </div>
+            `;
+
+            // Gráfico
+            const ctx = document.getElementById('grafico-semanal').getContext('2d');
+
+            if (chartSemanal) {
+                chartSemanal.destroy();
+            }
+
+            chartSemanal = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dias.map(d => formatarData(d)),
+                    datasets: [{
+                        label: 'Custo Total por Dia',
+                        data: dadosPorDia.map(d => d.total),
+                        borderColor: '#27ae60',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `R$ ${formatarMoeda(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return `R$ ${value}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Tabela comparativa
+            let htmlTabela = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Dia da Semana</th>
+                            <th>Total Gasto</th>
+                            <th>Pessoas Atendidas</th>
+                            <th>Custo por Pessoa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            const nomesDias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+            dadosPorDia.forEach(d => {
+                const dataObj = new Date(d.dia + 'T00:00:00');
+                const nomeDia = nomesDias[dataObj.getDay()];
+                const custoPorPessoa = d.pessoas > 0 ? d.total / d.pessoas : 0;
+                htmlTabela += `
+                    <tr>
+                        <td>${formatarData(d.dia)}</td>
+                        <td>${nomeDia}</td>
+                        <td>R$ ${formatarMoeda(d.total)}</td>
+                        <td>${d.pessoas}</td>
+                        <td>R$ ${formatarMoeda(custoPorPessoa)}</td>
+                    </tr>
+                `;
+            });
+
+            htmlTabela += `</tbody></table>`;
+            document.getElementById('tabela-semanal').innerHTML = htmlTabela;
+        }
+
+        // ==================== DASHBOARD MENSAL ====================
+        let chartMensal = null;
+
+        function carregarDashboardMensal() {
+            const mesInput = document.getElementById('dashboard-mes').value;
+
+            if (!mesInput) {
+                const hoje = new Date();
+                const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+                const ano = hoje.getFullYear();
+                document.getElementById('dashboard-mes').value = `${ano}-${mes}`;
+                return carregarDashboardMensal();
+            }
+
+            const [ano, mes] = mesInput.split('-');
+            const diasNoMes = new Date(ano, parseInt(mes), 0).getDate();
+
+            const db = getDB();
+
+            // Gerar dados por dia
+            const dadosPorDia = [];
+            for (let dia = 1; dia <= diasNoMes; dia++) {
+                const dataStr = `${ano}-${mes.padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+                const saidasDia = db.saidas.filter(s => s.data_saida === dataStr);
+                let total = 0;
+                let pessoas = 0;
+
+                saidasDia.forEach(s => {
+                    total += s.custo_total;
+                });
+
+                const tiposRefeicao = ['Lanche da Manhã', 'Almoço', 'Lanche da Tarde', 'Lanche da Noite / Jantar'];
+                tiposRefeicao.forEach(tipo => {
+                    const chave = `${dataStr}__${tipo}`;
+                    if (db.pessoas[chave]) {
+                        pessoas += parseInt(db.pessoas[chave]);
+                    }
+                });
+
+                if (total > 0 || pessoas > 0) {
+                    dadosPorDia.push({ dia, data: dataStr, total, pessoas });
+                }
+            }
+
+            // Métricas
+            const totalMes = dadosPorDia.reduce((acc, d) => acc + d.total, 0);
+            const mediaDiaria = dadosPorDia.length > 0 ? totalMes / dadosPorDia.length : 0;
+            const diaMaiorGasto = dadosPorDia.reduce((max, d) => d.total > max.total ? d : max, dadosPorDia[0] || { total: 0 });
+            const diaMenorGasto = dadosPorDia.reduce((min, d) => d.total < min.total ? d : min, dadosPorDia[0] || { total: 0 });
+            const totalPessoas = dadosPorDia.reduce((acc, d) => acc + d.pessoas, 0);
+
+            document.getElementById('metricas-mensais').innerHTML = `
+                <div class="metric-card">
+                    <div class="label">Total do Mês</div>
+                    <div class="valor">R$ ${formatarMoeda(totalMes)}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Média Diária</div>
+                    <div class="valor">R$ ${formatarMoeda(mediaDiaria)}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Maior Gasto em um Dia</div>
+                    <div class="valor">R$ ${formatarMoeda(diaMaiorGasto.total)}<br><small>${diaMaiorGasto.dia}/${mes}</small></div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Menor Gasto em um Dia</div>
+                    <div class="valor">R$ ${formatarMoeda(diaMenorGasto.total)}<br><small>${diaMenorGasto.dia}/${mes}</small></div>
+                </div>
+            `;
+
+            // Gráfico com linha de tendência
+            const ctx = document.getElementById('grafico-mensal').getContext('2d');
+
+            if (chartMensal) {
+                chartMensal.destroy();
+            }
+
+            // Calcular média móvel de 7 dias
+            const calcularMediaMovel = (dados, janela = 7) => {
+                return dados.map((_, i) => {
+                    const inicio = Math.max(0, i - janela + 1);
+                    const slice = dados.slice(inicio, i + 1);
+                    const soma = slice.reduce((acc, d) => acc + d.total, 0);
+                    return soma / slice.length;
+                });
+            };
+
+            const mediaMovel = calcularMediaMovel(dadosPorDia);
+
+            chartMensal = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dadosPorDia.map(d => d.dia),
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'Custo por Dia',
+                            data: dadosPorDia.map(d => d.total),
+                            backgroundColor: dadosPorDia.map(d => d.total > mediaDiaria ? '#e74c3c' : '#27ae60'),
+                            borderColor: dadosPorDia.map(d => d.total > mediaDiaria ? '#c0392b' : '#219a52'),
+                            borderWidth: 1,
+                            order: 2
+                        },
+                        {
+                            type: 'line',
+                            label: 'Média Móvel (7 dias)',
+                            data: mediaMovel,
+                            borderColor: '#3498db',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.3,
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: R$ ${formatarMoeda(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return `R$ ${value}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Tabela detalhada
+            let htmlTabela = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Total Gasto</th>
+                            <th>Pessoas</th>
+                            <th>Custo por Pessoa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            dadosPorDia.forEach(d => {
+                const custoPorPessoa = d.pessoas > 0 ? d.total / d.pessoas : 0;
+                htmlTabela += `
+                    <tr>
+                        <td>${formatarData(d.data)}</td>
+                        <td>R$ ${formatarMoeda(d.total)}</td>
+                        <td>${d.pessoas}</td>
+                        <td>R$ ${formatarMoeda(custoPorPessoa)}</td>
+                    </tr>
+                `;
+            });
+
+            htmlTabela += `</tbody></table>`;
+            document.getElementById('tabela-mensal').innerHTML = htmlTabela;
+        }
+
+        // ==================== RANKING ====================
+        function carregarRanking() {
+            const periodo = document.getElementById('ranking-periodo').value;
+            const db = getDB();
+
+            // Filtrar saídas por período
+            let saidasFiltradas = db.saidas;
+            if (periodo !== 'tudo') {
+                const dias = parseInt(periodo);
+                const hoje = new Date();
+                const dataLimite = new Date(hoje);
+                dataLimite.setDate(hoje.getDate() - dias);
+                dataLimite.setHours(0, 0, 0, 0);
+
+                saidasFiltradas = db.saidas.filter(s => {
+                    const dataSaida = new Date(s.data_saida + 'T00:00:00');
+                    return dataSaida >= dataLimite;
+                });
+            }
+
+            // Ranking por quantidade
+            const quantidadePorProduto = {};
+            saidasFiltradas.forEach(saida => {
+                if (!quantidadePorProduto[saida.produto_nome]) {
+                    quantidadePorProduto[saida.produto_nome] = {
+                        quantidade: 0,
+                        saidas: 0,
+                        unidade: saida.unidade
+                    };
+                }
+                quantidadePorProduto[saida.produto_nome].quantidade += parseFloat(saida.quantidade);
+                quantidadePorProduto[saida.produto_nome].saidas += 1;
+            });
+
+            const rankingQuantidade = Object.entries(quantidadePorProduto)
+                .map(([nome, dados]) => ({ nome, ...dados }))
+                .sort((a, b) => b.quantidade - a.quantidade)
+                .slice(0, 10);
+
+            // Ranking por custo
+            const custoPorProduto = {};
+            let custoTotalGeral = 0;
+            saidasFiltradas.forEach(saida => {
+                if (!custoPorProduto[saida.produto_nome]) {
+                    custoPorProduto[saida.produto_nome] = 0;
+                }
+                custoPorProduto[saida.produto_nome] += saida.custo_total;
+                custoTotalGeral += saida.custo_total;
+            });
+
+            const rankingCusto = Object.entries(custoPorProduto)
+                .map(([nome, custo]) => ({
+                    nome,
+                    custo,
+                    percentual: custoTotalGeral > 0 ? (custo / custoTotalGeral) * 100 : 0
+                }))
+                .sort((a, b) => b.custo - a.custo)
+                .slice(0, 10);
+
+            // Renderizar ranking de quantidade
+            const maxQuantidade = rankingQuantidade[0]?.quantidade || 1;
+            let htmlQuantidade = '';
+            rankingQuantidade.forEach((item, index) => {
+                const largura = (item.quantidade / maxQuantidade) * 100;
+                htmlQuantidade += `
+                    <div class="ranking-item">
+                        <div class="header">
+                            <span class="nome">${index + 1}. ${item.nome}</span>
+                            <span class="valor">${formatarMoeda(item.quantidade)} ${item.unidade} (${item.saidas} saídas)</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="fill" style="width: ${largura}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (rankingQuantidade.length === 0) {
+                htmlQuantidade = '<p style="color: #666; text-align: center; padding: 20px;">Nenhuma saída no período selecionado</p>';
+            }
+
+            document.getElementById('ranking-quantidade').innerHTML = htmlQuantidade;
+
+            // Renderizar ranking de custo
+            const maxCusto = rankingCusto[0]?.custo || 1;
+            let htmlCusto = '';
+            rankingCusto.forEach((item, index) => {
+                const largura = (item.custo / maxCusto) * 100;
+                htmlCusto += `
+                    <div class="ranking-item">
+                        <div class="header">
+                            <span class="nome">${index + 1}. ${item.nome}</span>
+                            <span class="valor">R$ ${formatarMoeda(item.custo)} (${item.percentual.toFixed(1)}%)</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="fill" style="width: ${largura}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (rankingCusto.length === 0) {
+                htmlCusto = '<p style="color: #666; text-align: center; padding: 20px;">Nenhuma saída no período selecionado</p>';
+            }
+
+            document.getElementById('ranking-custo').innerHTML = htmlCusto;
+        }
+
+        // ==================== EXPORTAÇÃO PDF ====================
+        function criarPDFCabecalho(doc, titulo, subtitulo) {
+            doc.setFillColor(44, 62, 80);
+            doc.rect(0, 0, doc.internal.pageSize.width, 40, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(18);
+            doc.text(titulo, 14, 25);
+            doc.setFontSize(12);
+            doc.text(subtitulo, 14, 35);
+        }
+
+        function criarPDFRodape(doc, paginaAtual, totalPaginas) {
+            const dataHora = new Date().toLocaleString('pt-BR');
+            doc.setFontSize(10);
+            doc.setTextColor(100, 100, 100);
+            doc.text(`Gerado em: ${dataHora} - Página ${paginaAtual} de ${totalPaginas}`, doc.internal.pageSize.width / 2, doc.internal.pageSize.height - 10, { align: 'center' });
+        }
+
+        function exportarPDFEstoque() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            criarPDFCabecalho(doc, 'Controle de Estoque', 'Relatório de Produtos em Estoque');
+
+            const db = getDB();
+            const linhas = db.produtos.map(produto => {
+                const valorTotal = produto.quantidade * produto.valor_unitario;
+                const status = getStatusValidade(produto);
+
+                return [
+                    produto.nome,
+                    formatarMoeda(produto.quantidade),
+                    produto.unidade,
+                    `R$ ${formatarMoeda(produto.valor_unitario)}`,
+                    `R$ ${formatarMoeda(valorTotal)}`,
+                    formatarData(produto.data_validade),
+                    status.texto
+                ];
+            });
+
+            let totalGeral = db.produtos.reduce((acc, p) => acc + (p.quantidade * p.valor_unitario), 0);
+
+            doc.autoTable({
+                startY: 45,
+                head: [['Produto', 'Quantidade', 'Unidade', 'R$/un', 'Valor Total', 'Validade', 'Status']],
+                body: linhas,
+                theme: 'striped',
+                headStyles: { fillColor: [44, 62, 80] },
+                didDrawPage: (data) => {
+                    const totalPages = doc.internal.getNumberOfPages();
+                    for (let i = 1; i <= totalPages; i++) {
+                        doc.setPage(i);
+                        criarPDFRodape(doc, i, totalPages);
+                    }
+                }
+            });
+
+            const finalY = doc.lastAutoTable.finalY + 10;
+            doc.setFontSize(14);
+            doc.setTextColor(44, 62, 80);
+            doc.text(`TOTAL EM ESTOQUE: R$ ${formatarMoeda(totalGeral)}`, 14, finalY);
+
+            doc.save('estoque.pdf');
+        }
+
+        function exportarPDFCustos() {
+            const data = document.getElementById('custos-data').value;
+            if (!data) {
+                alert('Selecione uma data primeiro!');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            criarPDFCabecalho(doc, 'Custos do Dia', `Data: ${formatarData(data)}`);
+
+            const db = getDB();
+            const saidasDia = db.saidas.filter(s => s.data_saida === data);
+
+            if (saidasDia.length === 0) {
+                doc.setFontSize(12);
+                doc.setTextColor(100, 100, 100);
+                doc.text('Nenhuma saída registrada para esta data.', 14, 60);
+                doc.save(`custos_${data}.pdf`);
+                return;
+            }
+
+            const refeicoes = {};
+            saidasDia.forEach(saida => {
+                if (!refeicoes[saida.tipo_refeicao]) {
+                    refeicoes[saida.tipo_refeicao] = [];
+                }
+                refeicoes[saida.tipo_refeicao].push(saida);
+            });
+
+            let totalDia = 0;
+            let totalPessoas = 0;
+            let startY = 50;
+
+            Object.keys(refeicoes).sort().forEach(tipoRefeicao => {
+                const saidas = refeicoes[tipoRefeicao];
+                const chavePessoas = `${data}__${tipoRefeicao}`;
+                const numPessoas = db.pessoas[chavePessoas] || 0;
+
+                let totalRefeicao = 0;
+                const linhas = saidas.map(saida => {
+                    totalRefeicao += saida.custo_total;
+                    totalDia += saida.custo_total;
+                    return [
+                        saida.produto_nome,
+                        `${formatarMoeda(saida.quantidade)} ${saida.unidade}`,
+                        `R$ ${formatarMoeda(saida.custo_total)}`
+                    ];
+                });
+
+                doc.setFontSize(14);
+                doc.setTextColor(44, 62, 80);
+                doc.text(`${tipoRefeicao} - Total: R$ ${formatarMoeda(totalRefeicao)}`, 14, startY);
+
+                doc.autoTable({
+                    startY: startY + 5,
+                    head: [['Produto', 'Quantidade', 'Custo']],
+                    body: linhas,
+                    theme: 'striped',
+                    headStyles: { fillColor: [52, 73, 94] },
+                    margin: { left: 14 }
+                });
+
+                const finalY = doc.lastAutoTable.finalY;
+
+                doc.setFontSize(11);
+                if (numPessoas > 0) {
+                    totalPessoas += parseFloat(numPessoas);
+                    const custoPorPessoa = totalRefeicao / numPessoas;
+                    doc.text(`Número de pessoas: ${numPessoas} | Custo por pessoa: R$ ${formatarMoeda(custoPorPessoa)}`, 14, finalY + 10);
+                } else {
+                    doc.text(`Número de pessoas: Não informado`, 14, finalY + 10);
+                }
+
+                startY = finalY + 25;
+            });
+
+            const custoMedioPorPessoa = totalPessoas > 0 ? totalDia / totalPessoas : 0;
+
+            doc.setFontSize(14);
+            doc.setTextColor(255, 255, 255);
+            doc.setFillColor(44, 62, 80);
+            doc.rect(14, startY - 5, doc.internal.pageSize.width - 28, 40, 'F');
+            doc.text(`TOTAL DO DIA: R$ ${formatarMoeda(totalDia)}`, doc.internal.pageSize.width / 2, startY + 12, { align: 'center' });
+            doc.setFontSize(12);
+            doc.text(`Total de pessoas: ${totalPessoas}`, doc.internal.pageSize.width / 2, startY + 22, { align: 'center' });
+            doc.text(`Custo médio por pessoa: R$ ${formatarMoeda(custoMedioPorPessoa)}`, doc.internal.pageSize.width / 2, startY + 32, { align: 'center' });
+
+            doc.autoTable({
+                didDrawPage: (data) => {
+                    const totalPages = doc.internal.getNumberOfPages();
+                    for (let i = 1; i <= totalPages; i++) {
+                        doc.setPage(i);
+                        criarPDFRodape(doc, i, totalPages);
+                    }
+                }
+            });
+
+            doc.save(`custos_${data}.pdf`);
+        }
+
+        function exportarPDFHistorico() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            criarPDFCabecalho(doc, 'Histórico de Saídas', 'Registro Completo de Saídas');
+
+            const db = getDB();
+
+            if (db.saidas.length === 0) {
+                doc.setFontSize(12);
+                doc.setTextColor(100, 100, 100);
+                doc.text('Nenhuma saída registrada.', 14, 60);
+                doc.save('historico.pdf');
+                return;
+            }
+
+            const saidasOrdenadas = [...db.saidas].sort((a, b) => {
+                return new Date(b.data_saida) - new Date(a.data_saida);
+            });
+
+            const linhas = saidasOrdenadas.map(saida => [
+                formatarData(saida.data_saida),
+                saida.produto_nome,
+                `${formatarMoeda(saida.quantidade)} ${saida.unidade}`,
+                saida.tipo_refeicao,
+                `R$ ${formatarMoeda(saida.custo_total)}`
+            ]);
+
+            let totalGeral = db.saidas.reduce((acc, s) => acc + s.custo_total, 0);
+
+            doc.autoTable({
+                startY: 45,
+                head: [['Data', 'Produto', 'Quantidade', 'Refeição', 'Custo']],
+                body: linhas,
+                theme: 'striped',
+                headStyles: { fillColor: [44, 62, 80] },
+                didDrawPage: (data) => {
+                    const totalPages = doc.internal.getNumberOfPages();
+                    for (let i = 1; i <= totalPages; i++) {
+                        doc.setPage(i);
+                        criarPDFRodape(doc, i, totalPages);
+                    }
+                }
+            });
+
+            const finalY = doc.lastAutoTable.finalY + 10;
+            doc.setFontSize(14);
+            doc.setTextColor(44, 62, 80);
+            doc.text(`TOTAL GERAL: R$ ${formatarMoeda(totalGeral)}`, 14, finalY);
+
+            doc.save('historico.pdf');
+        }
+
+        // ==================== EXPORTAR RELATÓRIO MENSAL ====================
+        function exportarRelatorioMensal() {
+            const mesInput = document.getElementById('dashboard-mes').value;
+            if (!mesInput) {
+                alert('Selecione um mês primeiro!');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            const [ano, mes] = mesInput.split('-');
+            const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+            const nomeMes = meses[parseInt(mes) - 1];
+
+            criarPDFCabecalho(doc, `Relatório Mensal`, `${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)} de ${ano}`);
+
+            const db = getDB();
+            const diasNoMes = new Date(ano, parseInt(mes), 0).getDate();
+
+            // Gerar dados por dia
+            const dadosPorDia = [];
+            for (let dia = 1; dia <= diasNoMes; dia++) {
+                const dataStr = `${ano}-${mes.padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+                const saidasDia = db.saidas.filter(s => s.data_saida === dataStr);
+                let total = 0;
+                let pessoas = 0;
+
+                saidasDia.forEach(s => total += s.custo_total);
+
+                const tiposRefeicao = ['Lanche da Manhã', 'Almoço', 'Lanche da Tarde', 'Lanche da Noite / Jantar'];
+                tiposRefeicao.forEach(tipo => {
+                    const chave = `${dataStr}__${tipo}`;
+                    if (db.pessoas[chave]) {
+                        pessoas += parseInt(db.pessoas[chave]);
+                    }
+                });
+
+                if (total > 0 || pessoas > 0) {
+                    dadosPorDia.push({ dia, data: dataStr, total, pessoas });
+                }
+            }
+
+            // Métricas
+            const totalMes = dadosPorDia.reduce((acc, d) => acc + d.total, 0);
+            const mediaDiaria = dadosPorDia.length > 0 ? totalMes / dadosPorDia.length : 0;
+            const totalPessoas = dadosPorDia.reduce((acc, d) => acc + d.pessoas, 0);
+            const custoMedioPessoa = totalPessoas > 0 ? totalMes / totalPessoas : 0;
+
+            // Resumo executivo (cards)
+            let startY = 50;
+            doc.setFontSize(12);
+            doc.setTextColor(44, 62, 80);
+            doc.text('Resumo Executivo', 14, startY);
+
+            doc.setFontSize(10);
+            doc.setTextColor(100, 100, 100);
+            const resumo = [
+                [`Total do Mês: R$ ${formatarMoeda(totalMes)}`, `Média Diária: R$ ${formatarMoeda(mediaDiaria)}`],
+                [`Total de Pessoas: ${totalPessoas}`, `Custo Médio por Pessoa: R$ ${formatarMoeda(custoMedioPessoa)}`]
+            ];
+
+            doc.autoTable({
+                startY: startY + 5,
+                body: resumo,
+                theme: 'plain',
+                styles: { fontSize: 10 },
+                margin: { left: 14 }
+            });
+
+            startY = doc.lastAutoTable.finalY + 15;
+
+            // Gráfico (capturar do canvas)
+            if (chartMensal) {
+                const imagemGrafico = chartMensal.toBase64Image();
+                doc.addImage(imagemGrafico, 'PNG', 14, startY, 182, 100);
+                startY += 110;
+            }
+
+            // Tabela detalhada
+            doc.setFontSize(12);
+            doc.setTextColor(44, 62, 80);
+            doc.text('Detalhamento por Dia', 14, startY);
+
+            const linhasTabela = dadosPorDia.map(d => {
+                const custoPorPessoa = d.pessoas > 0 ? d.total / d.pessoas : 0;
+                return [
+                    formatarData(d.data),
+                    `R$ ${formatarMoeda(d.total)}`,
+                    d.pessoas,
+                    `R$ ${formatarMoeda(custoPorPessoa)}`
+                ];
+            });
+
+            doc.autoTable({
+                startY: startY + 5,
+                head: [['Data', 'Total Gasto', 'Pessoas', 'Custo por Pessoa']],
+                body: linhasTabela,
+                theme: 'striped',
+                headStyles: { fillColor: [44, 62, 80] },
+                didDrawPage: (data) => {
+                    const totalPages = doc.internal.getNumberOfPages();
+                    for (let i = 1; i <= totalPages; i++) {
+                        doc.setPage(i);
+                        criarPDFRodape(doc, i, totalPages);
+                    }
+                }
+            });
+
+            const finalY = doc.lastAutoTable.finalY + 10;
+
+            // Totais por refeição
+            const totaisPorRefeicao = {};
+            const tiposRefeicao = ['Lanche da Manhã', 'Almoço', 'Lanche da Tarde', 'Lanche da Noite / Jantar'];
+
+            tiposRefeicao.forEach(tipo => {
+                totaisPorRefeicao[tipo] = 0;
+            });
+
+            db.saidas.forEach(saida => {
+                if (saida.data_saida.startsWith(`${ano}-${mes}`)) {
+                    totaisPorRefeicao[saida.tipo_refeicao] += saida.custo_total;
+                }
+            });
+
+            const linhasRefeicoes = tiposRefeicao.map(tipo => [
+                tipo,
+                `R$ ${formatarMoeda(totaisPorRefeicao[tipo])}`
+            ]);
+
+            doc.autoTable({
+                startY: finalY,
+                head: [['Refeição', 'Total']],
+                body: linhasRefeicoes,
+                theme: 'striped',
+                headStyles: { fillColor: [44, 62, 80] }
+            });
+
+            doc.save(`relatorio_mensal_${nomeMes}_${ano}.pdf`);
+        }
+
+        // ==================== EXPORTAR RANKING PDF ====================
+        function exportarRankingPDF() {
+            const periodo = document.getElementById('ranking-periodo').value;
+            const db = getDB();
+
+            // Filtrar saídas por período
+            let saidasFiltradas = db.saidas;
+            let periodoTexto = 'Todo o período';
+            if (periodo !== 'tudo') {
+                const dias = parseInt(periodo);
+                periodoTexto = `Últimos ${dias} dias`;
+                const hoje = new Date();
+                const dataLimite = new Date(hoje);
+                dataLimite.setDate(hoje.getDate() - dias);
+                dataLimite.setHours(0, 0, 0, 0);
+
+                saidasFiltradas = db.saidas.filter(s => {
+                    const dataSaida = new Date(s.data_saida + 'T00:00:00');
+                    return dataSaida >= dataLimite;
+                });
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            criarPDFCabecalho(doc, 'Ranking de Produtos', periodoTexto);
+
+            // Ranking por quantidade
+            const quantidadePorProduto = {};
+            saidasFiltradas.forEach(saida => {
+                if (!quantidadePorProduto[saida.produto_nome]) {
+                    quantidadePorProduto[saida.produto_nome] = {
+                        quantidade: 0,
+                        saidas: 0,
+                        unidade: saida.unidade
+                    };
+                }
+                quantidadePorProduto[saida.produto_nome].quantidade += parseFloat(saida.quantidade);
+                quantidadePorProduto[saida.produto_nome].saidas += 1;
+            });
+
+            const rankingQuantidade = Object.entries(quantidadePorProduto)
+                .map(([nome, dados]) => ({ nome, ...dados }))
+                .sort((a, b) => b.quantidade - a.quantidade)
+                .slice(0, 10);
+
+            // Ranking por custo
+            const custoPorProduto = {};
+            let custoTotalGeral = 0;
+            saidasFiltradas.forEach(saida => {
+                if (!custoPorProduto[saida.produto_nome]) {
+                    custoPorProduto[saida.produto_nome] = 0;
+                }
+                custoPorProduto[saida.produto_nome] += saida.custo_total;
+                custoTotalGeral += saida.custo_total;
+            });
+
+            const rankingCusto = Object.entries(custoPorProduto)
+                .map(([nome, custo]) => ({
+                    nome,
+                    custo,
+                    percentual: custoTotalGeral > 0 ? (custo / custoTotalGeral) * 100 : 0
+                }))
+                .sort((a, b) => b.custo - a.custo)
+                .slice(0, 10);
+
+            let startY = 50;
+
+            // Top 10 - Mais Utilizados
+            doc.setFontSize(14);
+            doc.setTextColor(44, 62, 80);
+            doc.text('Produtos Mais Utilizados (por quantidade)', 14, startY);
+
+            const linhasQuantidade = rankingQuantidade.map((item, index) => [
+                index + 1,
+                item.nome,
+                `${formatarMoeda(item.quantidade)} ${item.unidade}`,
+                item.saidas
+            ]);
+
+            doc.autoTable({
+                startY: startY + 5,
+                head: [['#', 'Produto', 'Quantidade Total', 'Nº Saídas']],
+                body: linhasQuantidade,
+                theme: 'striped',
+                headStyles: { fillColor: [44, 62, 80] }
+            });
+
+            startY = doc.lastAutoTable.finalY + 15;
+
+            // Top 10 - Mais Custosos
+            doc.setFontSize(14);
+            doc.setTextColor(44, 62, 80);
+            doc.text('Produtos Mais Custosos (por valor gasto)', 14, startY);
+
+            const linhasCusto = rankingCusto.map((item, index) => [
+                index + 1,
+                item.nome,
+                `R$ ${formatarMoeda(item.custo)}`,
+                `${item.percentual.toFixed(1)}%`
+            ]);
+
+            doc.autoTable({
+                startY: startY + 5,
+                head: [['#', 'Produto', 'Custo Total', '% do Geral']],
+                body: linhasCusto,
+                theme: 'striped',
+                headStyles: { fillColor: [44, 62, 80] },
+                didDrawPage: (data) => {
+                    const totalPages = doc.internal.getNumberOfPages();
+                    for (let i = 1; i <= totalPages; i++) {
+                        doc.setPage(i);
+                        criarPDFRodape(doc, i, totalPages);
+                    }
+                }
+            });
+
+            // Total geral do período
+            const finalY = doc.lastAutoTable.finalY + 10;
+            doc.setFontSize(12);
+            doc.setTextColor(44, 62, 80);
+            doc.text(`TOTAL GERAL NO PERÍODO: R$ ${formatarMoeda(custoTotalGeral)}`, 14, finalY);
+
+            doc.save(`ranking_produtos_${periodo}.pdf`);
+        }
+
+        // ==================== BACKUP E RESTAURAÇÃO ====================
+        function fazerBackup() {
+            const db = getDB();
+            const backup = {
+                versao: '2.0',
+                dataBackup: new Date().toISOString(),
+                dados: db
+            };
+
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_estoque_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            alert('Backup realizado com sucesso! Guarde este arquivo em um local seguro.');
+        }
+
+        function restaurarBackup(event) {
+            const arquivo = event.target.files[0];
+            if (!arquivo) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const backup = JSON.parse(e.target.result);
+
+                    if (!backup.dados || !backup.dados.produtos || !backup.dados.saidas) {
+                        alert('Arquivo de backup inválido!');
+                        return;
+                    }
+
+                    if (confirm('Atenção! Isso irá substituir todos os dados atuais. Deseja continuar?')) {
+                        localStorage.setItem(DB_KEY, JSON.stringify(backup.dados));
+                        alert('Backup restaurado com sucesso!');
+                        location.reload();
+                    }
+                } catch (erro) {
+                    alert('Erro ao ler arquivo de backup: ' + erro.message);
+                }
+            };
+            reader.readAsText(arquivo);
+            event.target.value = '';
+        }
+
+        function limparDados() {
+            if (confirm('TEM CERTEZA? Isso irá apagar TODOS os produtos, saídas e histórico. Esta ação não pode ser desfeita!')) {
+                if (confirm('Tem certeza absoluta? Recomenda-se fazer um backup antes.')) {
+                    localStorage.removeItem(DB_KEY);
+                    alert('Dados limpos. A página será recarregada.');
+                    location.reload();
+                }
+            }
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Definir data atual nos campos de data
+            const dataAtual = new Date().toISOString().split('T')[0];
+            document.getElementById('produto-data').value = dataAtual;
+            document.getElementById('saida-data').value = dataAtual;
+            document.getElementById('custos-data').value = dataAtual;
+            document.getElementById('dashboard-data-diaria').value = dataAtual;
+
+            carregarTabelaEstoque();
+            verificarValidade();
+        });
+    </script>
+</body>
+</html>
